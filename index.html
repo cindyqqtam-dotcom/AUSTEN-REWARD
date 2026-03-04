@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🔴 Student Reward System - STUDENT USED STATUS FIXED</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#8B0000">
+
+  <!-- QR Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  
+  <style>
+    :root {
+      --primary: #FF3B30;
+      --primary-dark: #8B0000;
+      --bg: #2B0000;
+      --card-bg: #3B0000;
+      --text-main: #FFFFFF;
+      --text-muted: #FCA5A5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0 0 20px;
+      overflow-x: hidden;
+    }
+    header {
+      background: var(--primary-dark);
+      color: #fff;
+      padding: 15px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    }
+    header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+
+    nav {
+      display: flex;
+      background: #4A0000;
+      position: sticky;
+      top: 60px;
+      z-index: 100;
+    }
+    nav button {
+      flex: 1;
+      padding: 15px 10px;
+      border: none;
+      background: transparent;
+      color: #FECACA;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    nav button.active {
+      background: var(--primary);
+      color: #fff;
+      font-weight: bold;
+    }
+    main { padding: 20px; max-width: 500px; margin: 0 auto; padding-top: 30px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card {
+      background: var(--card-bg);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      margin-bottom: 20px;
+      border: 1px solid #7F1D1D;
+    }
+    h2 { margin: 0 0 20px 0; font-size: 22px; color: #F87171; font-weight: 600; }
+    .success-title { color: #10B981 !important; font-size: 28px; text-align: center; margin: 0 0 20px 0; }
+    label { display: block; margin: 15px 0 8px; color: var(--text-muted); font-weight: 500; }
+    input {
+      width: 100%; padding: 15px; border-radius: 8px;
+      border: 2px solid #FCA5A5; background: #1F0000; color: #fff;
+      font-size: 16px;
+    }
+    input::placeholder { color: #FCA5A5; opacity: 0.8; }
+    button.primary {
+      background: var(--primary); color: #fff; border: none;
+      padding: 15px 20px; border-radius: 8px;
+      cursor: pointer; margin-top: 10px; font-size: 16px; font-weight: 600;
+      width: 100%; transition: all 0.2s ease; min-height: 50px;
+    }
+    button.primary:hover { background: #FF1A1A; transform: translateY(-2px); }
+    button.primary:disabled { background: #666; cursor: not-allowed; transform: none; }
+    .small-text { font-size: 14px; color: var(--text-muted); margin-top: 12px; line-height: 1.4; }
+    .success { color: #10B981 !important; font-weight: bold; }
+    .error { color: #EF4444 !important; font-weight: localStorage; }
+    .qr-box { text-align: center; margin: 20px 0; padding: 20px; background: #1F0000; border: 2px solid #7F1D1D; border-radius: 12px; }
+    .qr-box canvas { border-radius: 8px; max-width: 100%; height: auto; }
+    ul.pass-list { list-style: none; padding: 0; margin: 15px 0 0; }
+    ul.pass-list li {
+      background: #4A0000; padding: 15px; border-radius: 8px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; font-size: 16px; transition: all 0.2s ease;
+    }
+    ul.pass-list li:hover { background: #5A0000; }
+    ul.pass-list li.used-pass {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    ul.pass-list li.used-pass:hover {
+      background: #4A0000;
+    }
+    ul.pass-list li span.name { flex: 1; }
+    ul.pass-list li span.used {
+      color: #FCA5A5; font-size: 13px; font-weight: 600; padding: 4px 10px;
+      border-radius: 20px; background: rgba(252,165,165,0.2);
+    }
+    .scanner-container {
+      position: relative; width: 100%; max-width: 350px; height: 280px;
+      margin: 20px auto; border-radius: 12px; background: #000;
+      overflow: hidden; border: 3px solid #7F1D1D;
+    }
+    #video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .scan-line {
+      position: absolute; top: 0; left: 0; width: 100%; height: 4px;
+      background: linear-gradient(90deg, transparent, #00FF00, #00FF00, transparent);
+      animation: scan 2s infinite; z-index: 10;
+    }
+    @keyframes scan {
+      0% { top: 0; opacity: 1; }
+      50% { opacity: 0.7; }
+      100% { top: calc(100% - 4px); opacity: 1; }
+    }
+    .deactivated-card {
+      text-align: center;
+      background: linear-gradient(135deg, #10B981, #059669);
+      border: none;
+      box-shadow: 0 8px 30px rgba(16, 185, 129, 0.4);
+    }
+    .deactivated-card h2 {
+      color: #fff !important;
+      font-size: 32px;
+      margin-bottom: 15px;
+    }
+    .deactivated-info {
+      font-size: 16px;
+      color: #fff;
+      margin: 20px 0;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔴 Reward Pass System</h1>
+  </header>
+
+  <nav>
+    <button data-section="teacher" class="active">👨‍🏫 Teacher</button>
+    <button data-section="host-login">🔐 Host</button>
+    <button data-section="student">👨‍🎓 Student</button>
+  </nav>
+
+  <main>
+    <!-- TEACHER SCANNER -->
+    <section id="teacher" class="section active">
+      <div class="card">
+        <h2>👨‍🏫 Teacher - Scan Passes</h2>
+        <p class="small-text">1. Tap Start → Allow camera → 2. Hold steady on QR → 3. Pass DEACTIVATED</p>
+        <button class="primary" id="start-camera-btn">📷 Start Camera Scanner</button>
+        <div id="scanner-container" class="scanner-container" style="display: none;">
+          <div class="scan-line"></div>
+          <video id="video" autoplay playsinline muted></video>
+          <canvas id="canvas" style="display: none;"></canvas>
+        </div>
+        <div class="small-text" id="teacher-scan-status">Tap button to start scanning passes</div>
+      </div>
+    </section>
+
+    <!-- DEACTIVATED SUCCESS PAGE -->
+    <section id="teacher-success" class="section">
+      <div class="card deactivated-card">
+        <h2 class="success-title">✅ PASS DEACTIVATED!</h2>
+        <div class="deactivated-info" id="deactivated-info">
+          Ready for next scan.
+        </div>
+        <button class="primary" id="scan-next-btn" style="background: #059669; margin-top: 20px;">🔄 Scan Next Pass</button>
+      </div>
+    </section>
+
+    <!-- HOST LOGIN -->
+    <section id="host-login" class="section">
+      <div class="card">
+        <h2>🔐 Host Login</h2>
+        <label>Password</label>
+        <input id="host-password-input" type="password" placeholder="Enter password" />
+        <button class="primary" id="host-login-btn">Enter Host Panel</button>
+        <div class="small-text" id="host-login-message"></div>
+      </div>
+    </section>
+
+    <!-- HOST CREATE -->
+    <section id="host" class="section">
+      <div class="card">
+        <h2>👑 Host - Create Passes</h2>
+        <label>Student Name</label>
+        <input id="host-student-name" placeholder="e.g. Alex Chen" />
+        <label>Reward Name</label>
+        <input id="host-pass-name" placeholder="e.g. Extra Break Time" />
+        <button class="primary" id="host-give-pass-btn">✅ Create Pass + QR Code</button>
+        <div id="host-last-qr" class="qr-box"></div>
+        <div class="small-text" id="host-last-message"></div>
+      </div>
+    </section>
+
+    <!-- STUDENT -->
+    <section id="student" class="section">
+      <div class="card">
+        <h2>👨‍🎓 Student - My Passes</h2>
+        <label>Your Exact Name</label>
+        <input id="student-name-input" placeholder="Type EXACTLY as Host entered it" />
+        <button class="primary" id="student-load-passes-btn">📱 Load My Passes</button>
+        <div class="small-text">Tap any ACTIVE pass to show QR code</div>
+        <div id="student-passes-list"></div>
+        <div id="student-pass-qr" class="qr-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // CONFIG
+    const HOST_PASSWORD = "reward2026";
+    const db = { students: [] };
+    
+    function loadDb() {
+      try {
+        const data = localStorage.getItem('rewardDb');
+        if (data) Object.assign(db, JSON.parse(data));
+      } catch(e) {}
+    }
+    
+    function saveDb() {
+      localStorage.setItem('rewardDb', JSON.stringify(db));
+    }
+
+    function createPass(studentName, passName) {
+      let student = db.students.find(s => s.name.toLowerCase() === studentName.toLowerCase());
+      if (!student) {
+        student = { id: 's'+Date.now(), name: studentName, passes: [] };
+        db.students.push(student);
+      }
+      const passId = 'p'+Date.now()+Math.random().toString(36).slice(2,7);
+      const pass = { id: passId, name: passName, used: false, created: new Date().toISOString() };
+      student.passes.push(pass);
+      saveDb();
+      return { student, pass };
+    }
+
+    function markPassUsed(passId) {
+      for (let s of db.students) {
+        let p = s.passes.find(x => x.id === passId);
+        if (p && !p.used) {
+          p.used = true;
+          p.scanned = new Date().toISOString();
+          saveDb();
+          return { student: s, pass: p };
+        }
+      }
+      return null;
+    }
+
+    function getStudentPasses(name) {
+      let s = db.students.find(s => s.name.toLowerCase() === name.toLowerCase());
+      return s ? s.passes : [];
+    }
+
+    loadDb();
+
+    // NAVIGATION
+    function showSection(sectionId) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      
+      const targetSection = document.getElementById(sectionId);
+      if (targetSection) targetSection.classList.add('active');
+      
+      const targetButton = document.querySelector(`nav button[data-section="${sectionId}"]`);
+      if (targetButton) targetButton.classList.add('active');
+    }
+
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.onclick = function() {
+        showSection(btn.dataset.section);
+      };
+    });
+
+    // HOST LOGIN
+    document.getElementById('host-login-btn').onclick = function() {
+      const pwd = document.getElementById('host-password-input').value;
+      const msg = document.getElementById('host-login-message');
+      
+      if (pwd === HOST_PASSWORD) {
+        msg.innerHTML = '✅ <strong>Access granted!</strong>';
+        msg.className = 'small-text success';
+        setTimeout(() => {
+          showSection('host');
+        }, 500);
+      } else {
+        msg.innerHTML = '❌ <strong>Wrong password</strong>';
+        msg.className = 'small-text error';
+        document.getElementById('host-password-input').value = '';
+      }
+    };
+
+    // HOST CREATE PASS
+    document.getElementById('host-give-pass-btn').onclick = function() {
+      const studentName = document.getElementById('host-student-name').value.trim();
+      const passName = document.getElementById('host-pass-name').value.trim();
+      const qrDiv = document.getElementById('host-last-qr');
+      const msg = document.getElementById('host-last-message');
+      
+      if (!studentName || !passName) {
+        msg.innerHTML = '❌ <strong>Enter both fields</strong>';
+        msg.className = 'small-text error';
+        return;
+      }
+      
+      const result = createPass(studentName, passName);
+      qrDiv.innerHTML = '';
+      
+      new QRCode(qrDiv, {
+        text: result.pass.id,
+        width: 220,
+        height: 220,
+        colorDark: "#FFFFFF",
+        colorLight: "#1F0000"
+      });
+      
+      msg.innerHTML = `✅ <strong>"${passName}"</strong> created for <strong>${studentName}</strong>`;
+      msg.className = 'small-text success';
+      
+      document.getElementById('host-student-name').value = '';
+      document.getElementById('host-pass-name').value = '';
+    };
+
+    // STUDENT PASSES - FIXED TO SHOW USED STATUS PROPERLY
+    document.getElementById('student-load-passes-btn').onclick = function() {
+      const name = document.getElementById('student-name-input').value.trim();
+      const listDiv = document.getElementById('student-passes-list');
+      const qrDiv = document.getElementById('student-pass-qr');
+      
+      // CLEAR PREVIOUS CONTENT
+      listDiv.innerHTML = '';
+      qrDiv.innerHTML = '';
+      
+      if (!name) {
+        listDiv.innerHTML = '<div class="small-text error">Enter your exact name</div>';
+        return;
+      }
+      
+      const passes = getStudentPasses(name);
+      if (!passes.length) {
+        listDiv.innerHTML = '<div class="small-text">No passes found for "' + name + '"</div>';
+        return;
+      }
+      
+      const ul = document.createElement('ul');
+      ul.className = 'pass-list';
+      
+      passes.forEach(function(p) {
+        const li = document.createElement('li');
+        
+        // SET USED PASS CLASS FOR STYLING
+        if (p.used) {
+          li.classList.add('used-pass');
+        }
+        
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'name';
+        nameSpan.textContent = p.name;
+        
+        // ONLY ACTIVE PASSES GET QR CODE FUNCTIONALITY
+        if (!p.used) {
+          nameSpan.style.textDecoration = 'underline';
+          nameSpan.style.color = '#10B981';
+          nameSpan.style.cursor = 'pointer';
+          
+          nameSpan.onclick = function() {
+            qrDiv.innerHTML = '';
+            new QRCode(qrDiv, {
+              text: p.id,
+              width: 220,
+              height: 220,
+              colorDark: "#FFFFFF",
+              colorLight: "#1F0000"
+            });
+          };
+        } else {
+          // USED PASSES - STRIKETHROUGH AND DIMMED
+          nameSpan.style.textDecoration = 'line-through';
+          nameSpan.style.opacity = '0.6';
+          nameSpan.style.cursor = 'not-allowed';
+        }
+        
+        const status = document.createElement('span');
+        status.className = 'used';
+        status.textContent = p.used ? 'USED' : 'ACTIVE';
+        
+        li.appendChild(nameSpan);
+        li.appendChild(status);
+        ul.appendChild(li);
+      });
+      
+      listDiv.appendChild(ul);
+    };
+
+    // TEACHER SCANNER
+    let stream = null;
+    let rafId = null;
+    let isScanning = false;
+    
+    const startCameraBtn = document.getElementById('start-camera-btn');
+    const scannerContainer = document.getElementById('scanner-container');
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const teacherStatus = document.getElementById('teacher-scan-status');
+    const deactivatedInfo = document.getElementById('deactivated-info');
+    const scanNextBtn = document.getElementById('scan-next-btn');
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      isScanning = false;
+      scannerContainer.style.display = 'none';
+      if (video) video.srcObject = null;
+      startCameraBtn.textContent = '📷 Start Camera Scanner';
+      startCameraBtn.disabled = false;
+      teacherStatus.textContent = 'Scanner stopped. Tap to start again.';
+      teacherStatus.className = 'small-text';
+    }
+
+    function showSuccessPage(studentName, passName) {
+      deactivatedInfo.innerHTML = `
+        <strong>"${passName}"</strong><br>
+        for <strong>${studentName}</strong><br><br>
+        ✓ Successfully DEACTIVATED
+      `;
+      showSection('teacher-success');
+    }
+
+    startCameraBtn.onclick = async function() {
+      try {
+        stopCamera();
+        showSection('teacher');
+        
+        startCameraBtn.textContent = 'Starting...';
+        startCameraBtn.disabled = true;
+        
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { 
+            facingMode: 'environment',
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          }
+        });
+        
+        video.srcObject = stream;
+        scannerContainer.style.display = 'block';
+        teacherStatus.innerHTML = '🎥 <strong>Camera ready!</strong> Hold steady on QR code...';
+        teacherStatus.className = 'small-text success';
+        startCameraBtn.textContent = '🛑 Stop Scanner';
+        startCameraBtn.disabled = false;
+        
+        video.onloadedmetadata = function() {
+          canvas.width = video.videoWidth || 640;
+          canvas.height = video.videoHeight || 480;
+          isScanning = true;
+          scanFrame();
+        };
+        
+      } catch (err) {
+        teacherStatus.innerHTML = '❌ <strong>Camera blocked</strong><br>Check permissions';
+        teacherStatus.className = 'small-text error';
+        startCameraBtn.textContent = '📷 Try Again';
+        startCameraBtn.disabled = false;
+        console.error('Camera error:', err);
+      }
+    };
+
+    function scanFrame() {
+      if (!isScanning || !video.srcObject) return;
+      
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        
+        if (code) {
+          console.log('QR DETECTED:', code.data);
+          const result = markPassUsed(code.data);
+          
+          stopCamera();
+          
+          if (result) {
+            // PASS IS NOW MARKED USED IN DATABASE - STUDENT WILL SEE IT
+            showSuccessPage(result.student.name, result.pass.name);
+          } else {
+            teacherStatus.innerHTML = `❌ <strong>Pass invalid</strong><br>or already used`;
+            teacherStatus.className = 'small-text error';
+            startCameraBtn.textContent = '🔄 Try Again';
+          }
+          return;
+        }
+      }
+      
+      rafId = requestAnimationFrame(scanFrame);
+    }
+
+    // Scan Next Pass Button
+    scanNextBtn.onclick = function() {
+      showSection('teacher');
+      startCameraBtn.textContent = '📷 Start Camera Scanner';
+      startCameraBtn.disabled = false;
+      teacherStatus.textContent = 'Tap button to start scanning passes';
+      teacherStatus.className = 'small-text';
+    };
+
+    // Clean up camera on page visibility change
+    document.addEventListener('visibilitychange', function() {
+      if (document.hidden && isScanning) {
+        stopCamera();
+      }
+    });
+  </script>
+</body>
+</html>
